@@ -39,17 +39,11 @@ for (i in seq_len(n_cards)) {
     facet_wrap(~AEBODSYS, ncol = 5) +
     labs(title = sprintf("Age Distribution by SOC - Card %d", i)) +
     theme_minimal()
-  tmp <- tempfile(fileext = ".png")
-  png(tmp, width = 2400, height = 1800)
-  print(p)
-  rp <- recordPlot()
-  dev.off()
-  unlink(tmp)
 
   card <- teal_card(
     sprintf("## Plot Card %d", i),
     "Large faceted histogram",
-    rp
+    p
   )
   metadata(card, "title") <- sprintf("Card %02d", i)
   cards[[i]] <- card
