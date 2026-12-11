@@ -19,8 +19,7 @@ against the base `main` branch.
 
 | File | Purpose |
 |---|---|
-| `create_big_report.r` | Generates a stress-test report (30 cards) used by `benchmark_reporter_loading.r` |
-| `benchmark_reporter_loading.r` | Simple load/HTML-render benchmark against a pre-generated report |
+| `create_big_report.r` | Generates a stress-test report (30 cards) used by `benchmark_pr473.R` |
 | `benchmark_pr473.R` | Full isolated subprocess benchmark — clones both repos, builds fixtures, prints a comparison table |
 | `reporter_example_app.r` | Interactive Shiny app that pre-loads the stress-test report and shows load time |
 
@@ -57,35 +56,6 @@ from_jsondir() — 1 huge card (25k×15)  | base: ...                     | PR: 
 to_jsondir()   — 50 moderate cards     | base: ...                     | PR: ...
 5× reload/reset cycle (5 cards)        | base: ...                     | PR: ...
 ```
-
-## benchmark_reporter_loading.r
-
-Uses a pre-generated stress-test report. Run `create_big_report.r` first.
-
-**Dependencies:** `rtables`, `ggplot2`, `teal.reporter`, `jsonlite`
-
-**Step 1** — generate the stress-test report (only needed once):
-
-```{r}
-source("scripts/create_big_report.r")
-```
-
-This creates `reports/stress_test_report/` with 30 cards (~1–5 MB each).
-
-**Step 2** — run the benchmark:
-
-```{r}
-source("scripts/benchmark_reporter_loading.r")
-```
-
-To use a custom report directory, set the path before sourcing:
-
-```{r}
-report_dir <- "path/to/report_dir"
-source("scripts/benchmark_reporter_loading.r")
-```
-
-Measures `from_report_dir()` (5 reps) and first-access `get_cached_html()` for all cards.
 
 ## reporter_example_app.r
 
