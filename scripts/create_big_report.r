@@ -7,7 +7,7 @@ library(ggplot2)
 library(teal.reporter)
 
 report_dir <- file.path("reports", "stress_test_report")
-n_cards <- 30L # 30 cards — each ~1-5 MB serialized
+n_cards <- 10L # 10 cards — each ~1-5 MB serialized
 
 # Generate large fake data once
 set.seed(42)
