@@ -6,6 +6,8 @@ library(ggplot2)
 library(teal.reporter)
 
 report_dir <- file.path("reports", "stress_test_report")
+if (dir.exists(report_dir)) unlink(report_dir, recursive = TRUE)
+dir.create(report_dir, recursive = TRUE)
 n_cards <- 130L # 130 plot cards @ ~7.8 MB each ≈ 1 GB total
 
 # Generate large fake data once
