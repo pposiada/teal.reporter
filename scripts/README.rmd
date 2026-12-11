@@ -1,0 +1,103 @@
+---
+title: "Performance Benchmarks & Example App"
+output: rmarkdown::html_vignette
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = FALSE
+)
+```
+
+This directory contains scripts for benchmarking the performance improvements
+in [`perf/optimize-reporter-loading`](https://github.com/pposiada/teal.reporter/tree/perf/optimize-reporter-loading)
+against the base `main` branch.
+
+## Scripts
+
+| File | Purpose |
+|---|---|
+| `create_big_report.r` | Generates a stress-test report (30 cards) used by `benchmark_reporter_loading.r` |
+| `benchmark_reporter_loading.r` | Simple load/HTML-render benchmark against a pre-generated report |
+| `benchmark_pr473.R` | Full isolated subprocess benchmark — clones both repos, builds fixtures, prints a comparison table |
+| `reporter_example_app.r` | Interactive Shiny app that pre-loads the stress-test report and shows load time |
+
+## Switching between versions
+
+Both benchmark scripts and the example app support running against either version.
+Install the desired version before running, then restart R.
+
+```{r}
+# base (main)
+pak::pak("pharmaverse/teal.reporter")
+
+# optimized (perf branch)
+pak::pak("pposiada/teal.reporter@perf/optimize-reporter-loading")
+```
+
+## benchmark_pr473.R
+
+Self-contained — clones both repos into a temp directory automatically.
+No setup needed beyond having `git` on `PATH` and the required packages.
+
+**Dependencies:** `git`, `pkgload`, `processx`, `ggplot2`
+
+```{r}
+Rscript scripts/benchmark_pr473.R
+```
+
+Runs 5 scenarios and prints a side-by-side comparison table:
+
+```
+from_jsondir() — 50 moderate cards     | base: 1.23s (+12.4 MB peak)  | PR: 0.45s (+8.1 MB peak)
+from_jsondir() — 10 large table cards  | base: ...                     | PR: ...
+from_jsondir() — 1 huge card (25k×15)  | base: ...                     | PR: ...
+to_jsondir()   — 50 moderate cards     | base: ...                     | PR: ...
+5× reload/reset cycle (5 cards)        | base: ...                     | PR: ...
+```
+
+## benchmark_reporter_loading.r
+
+Uses a pre-generated stress-test report. Run `create_big_report.r` first.
+
+**Dependencies:** `rtables`, `ggplot2`, `teal.reporter`, `jsonlite`
+
+**Step 1** — generate the stress-test report (only needed once):
+
+```{r}
+Rscript scripts/create_big_report.r
+```
+
+This creates `reports/stress_test_report/` with 30 cards (~1–5 MB each).
+
+**Step 2** — run the benchmark:
+
+```{r}
+Rscript scripts/benchmark_reporter_loading.r
+# or with a custom report directory:
+Rscript scripts/benchmark_reporter_loading.r path/to/report_dir
+```
+
+Measures `from_report_dir()` (5 reps) and first-access `get_cached_html()` for all cards.
+
+## reporter_example_app.r
+
+Interactive Shiny app based on the basic `teal.reporter` previewer example.
+Pre-loads the stress-test report on startup and prints the load time to the console.
+
+**Step 1** — generate the stress-test report if not already done:
+
+```{r}
+Rscript scripts/create_big_report.r
+```
+
+**Step 2** — run the app:
+
+```{r}
+Rscript scripts/reporter_example_app.r
+```
+
+The page title shows the active `teal.reporter` version and the load time is
+printed to the console, making it easy to compare versions visually.
