@@ -1,6 +1,8 @@
 library(shiny)
 library(bslib)
 library(ggplot2)
+library(teal)
+library(teal.data)
 library(teal.reporter) # or pkgload::load_all()
 
 make_df <- function(nrow, ncol) {
@@ -17,7 +19,7 @@ make_df <- function(nrow, ncol) {
   as.data.frame(cols, stringsAsFactors = FALSE)
 }
 
-# Write a valid Report.json + .rds folder directly so startup is fast on `main` too
+# Write a valid Report.json + .rds folder directly so fixture creation is fast on `main` too
 build_report_dir <- function(preset, root_dir) {
   out_dir <- file.path(root_dir, preset)
   if (file.exists(file.path(out_dir, "Report.json"))) return(out_dir)
@@ -83,71 +85,92 @@ build_report_dir <- function(preset, root_dir) {
   out_dir
 }
 
-fixture_root <- tempfile("teal_reporter_app_fixtures_")
-dir.create(fixture_root)
+tm_report_loader <- function(label = "Report Loader Benchmark") {
+  fixture_root <- tempfile("teal_reporter_app_fixtures_")
+  dir.create(fixture_root, recursive = TRUE, showWarnings = FALSE)
 
-ui <- bslib::page_fluid(
-  title = "Reporter Load Benchmark App",
-  bslib::card(
-    bslib::card_header("Load Large Saved Report into Reporter"),
-    selectInput(
-      "preset",
-      "Report preset",
-      choices = c(
-        "50 moderate cards (plot + 30x8 table)" = "moderate_50",
-        "10 large table cards (plot + 500x12 table)" = "large_tables_10",
-        "1 huge card (25,000x15 table)" = "huge_1"
+  teal::module(
+    label = label,
+    datanames = NULL,
+    ui = function(id) {
+      ns <- shiny::NS(id)
+      bslib::card(
+        bslib::card_header("Load Large Saved Report into Teal Reporter"),
+        shiny::p(
+          "Simulates loading a persisted report into teal's shared Reporter.",
+          "Compare timing and memory here, then inspect cards via Teal's Preview / Download / Reset buttons."
+        ),
+        shiny::selectInput(
+          ns("preset"),
+          "Report preset",
+          choices = c(
+            "50 moderate cards (plot + 30x8 table)" = "moderate_50",
+            "10 large table cards (plot + 500x12 table)" = "large_tables_10",
+            "1 huge card (25,000x15 table)" = "huge_1"
+          )
+        ),
+        shiny::actionButton(
+          ns("load_report"),
+          "Load saved report (reporter$from_jsondir())",
+          class = "btn-primary mb-3"
+        ),
+        shiny::verbatimTextOutput(ns("metrics"))
       )
-    ),
-    div(
-      class = "d-flex gap-2 align-items-center mb-3",
-      actionButton("load_report", "Load saved report (from_jsondir())", class = "btn-primary"),
-      preview_report_button_ui("preview", label = "Preview Report"),
-      reset_report_button_ui("reset", label = "Reset")
-    ),
-    verbatimTextOutput("metrics")
+    },
+    server = function(id, reporter) {
+      shiny::moduleServer(id, function(input, output, session) {
+        last_metrics <- shiny::reactiveVal(
+          "Click 'Load saved report' to measure reporter$from_jsondir()."
+        )
+
+        shiny::observeEvent(input$load_report, {
+          report_dir <- build_report_dir(input$preset, fixture_root)
+
+          gc_before <- gc(verbose = FALSE, reset = TRUE)
+          t0 <- proc.time()[["elapsed"]]
+          reporter$from_jsondir(report_dir)
+          elapsed <- proc.time()[["elapsed"]] - t0
+          gc_after <- gc(verbose = FALSE)
+
+          ch <- reporter$.__enclos_env__$private$cached_html
+          n_cached <- if (inherits(ch, "reactivevalues")) {
+            length(shiny::isolate(names(ch)))
+          } else {
+            length(ch)
+          }
+
+          last_metrics(sprintf(
+            paste(
+              "Preset:                 %s",
+              "Elapsed (from_jsondir): %.2f s",
+              "Peak memory delta:      +%.1f MB",
+              "Cards in reporter:      %d",
+              "cached_html entries:    %d",
+              sep = "\n"
+            ),
+            input$preset,
+            elapsed,
+            sum(gc_after[, 6]) - sum(gc_before[, 2]),
+            length(shiny::isolate(reporter$get_cards())),
+            n_cached
+          ))
+        })
+
+        output$metrics <- shiny::renderText(last_metrics())
+
+        session$onSessionEnded(function() unlink(fixture_root, recursive = TRUE))
+      })
+    }
   )
-)
-
-server <- function(input, output, session) {
-  reporter <- Reporter$new()
-  preview_report_button_srv("preview", reporter = reporter)
-  reset_report_button_srv("reset", reporter = reporter)
-
-  last_metrics <- reactiveVal("Click 'Load saved report' to measure reporter$from_jsondir().")
-
-  observeEvent(input$load_report, {
-    report_dir <- build_report_dir(input$preset, fixture_root)
-
-    gc_before <- gc(verbose = FALSE, reset = TRUE)
-    t0 <- proc.time()[["elapsed"]]
-    reporter$from_jsondir(report_dir)
-    elapsed <- proc.time()[["elapsed"]] - t0
-    gc_after <- gc(verbose = FALSE)
-
-    ch <- reporter$.__enclos_env__$private$cached_html
-    n_cached <- if (inherits(ch, "reactivevalues")) length(isolate(names(ch))) else length(ch)
-
-    last_metrics(sprintf(
-      paste(
-        "Preset:                %s",
-        "Elapsed (from_jsondir): %.2f s",
-        "Peak memory delta:      +%.1f MB",
-        "Cards in reporter:      %d",
-        "cached_html entries:    %d",
-        sep = "\n"
-      ),
-      input$preset,
-      elapsed,
-      sum(gc_after[, 6]) - sum(gc_before[, 2]),
-      length(isolate(reporter$get_cards())),
-      n_cached
-    ))
-  })
-
-  output$metrics <- renderText(last_metrics())
-
-  session$onSessionEnded(function() unlink(fixture_root, recursive = TRUE))
 }
 
-shinyApp(ui, server)
+app <- teal::init(
+  data = teal.data::teal_data(IRIS = iris, MTCARS = mtcars),
+  modules = teal::modules(
+    tm_report_loader(),
+    teal::example_module()
+  ),
+  reporter = teal.reporter::Reporter$new()
+)
+
+shiny::shinyApp(app$ui, app$server)
