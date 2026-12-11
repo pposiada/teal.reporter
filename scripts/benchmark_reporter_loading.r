@@ -40,7 +40,11 @@ current_version <- function() {
 # --- setup -------------------------------------------------------------------
 
 args <- commandArgs(trailingOnly = TRUE)
-report_dir <- if (length(args) >= 1L) args[[1L]] else file.path("reports", "stress_test_report")
+report_dir <- if (!exists("report_dir")) {
+  if (length(args) >= 1L) args[[1L]] else file.path("reports", "stress_test_report")
+} else {
+  report_dir
+}
 
 if (!dir.exists(report_dir)) {
   stop(

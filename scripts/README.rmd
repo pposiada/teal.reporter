@@ -45,7 +45,7 @@ No setup needed beyond having `git` on `PATH` and the required packages.
 **Dependencies:** `git`, `pkgload`, `processx`, `ggplot2`
 
 ```{r}
-Rscript scripts/benchmark_pr473.R
+source("scripts/benchmark_pr473.R")
 ```
 
 Runs 5 scenarios and prints a side-by-side comparison table:
@@ -67,7 +67,7 @@ Uses a pre-generated stress-test report. Run `create_big_report.r` first.
 **Step 1** — generate the stress-test report (only needed once):
 
 ```{r}
-Rscript scripts/create_big_report.r
+source("scripts/create_big_report.r")
 ```
 
 This creates `reports/stress_test_report/` with 30 cards (~1–5 MB each).
@@ -75,9 +75,14 @@ This creates `reports/stress_test_report/` with 30 cards (~1–5 MB each).
 **Step 2** — run the benchmark:
 
 ```{r}
-Rscript scripts/benchmark_reporter_loading.r
-# or with a custom report directory:
-Rscript scripts/benchmark_reporter_loading.r path/to/report_dir
+source("scripts/benchmark_reporter_loading.r")
+```
+
+To use a custom report directory, set the path before sourcing:
+
+```{r}
+report_dir <- "path/to/report_dir"
+source("scripts/benchmark_reporter_loading.r")
 ```
 
 Measures `from_report_dir()` (5 reps) and first-access `get_cached_html()` for all cards.
@@ -90,13 +95,13 @@ Pre-loads the stress-test report on startup and prints the load time to the cons
 **Step 1** — generate the stress-test report if not already done:
 
 ```{r}
-Rscript scripts/create_big_report.r
+source("scripts/create_big_report.r")
 ```
 
 **Step 2** — run the app:
 
 ```{r}
-Rscript scripts/reporter_example_app.r
+source("scripts/reporter_example_app.r")
 ```
 
 The page title shows the active `teal.reporter` version and the load time is
