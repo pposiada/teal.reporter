@@ -10,6 +10,7 @@
 #   Rscript scripts/reporter_example_app.r
 
 # --- version helpers ---------------------------------------------------------
+library(uteals)
 
 install_version <- function(version = c("base", "optimized")) {
   version <- match.arg(version)
@@ -40,49 +41,16 @@ report_dir <- file.path("reports", "stress_test_report")
 ver <- current_version()
 message("Running with: ", ver)
 
-# --- pre-load report (measures from_report_dir performance) ------------------
-
-reporter <- Reporter$new()
-
-if (dir.exists(report_dir)) {
-  message("Loading stress-test report from: ", report_dir)
-  t0 <- proc.time()[["elapsed"]]
-  reporter$from_jsondir(report_dir)
-  load_time <- proc.time()[["elapsed"]] - t0
-  message(sprintf("Loaded %d cards in %.3f s", length(reporter$get_cards()), load_time))
-} else {
-  message(
-    "No stress-test report found at '", report_dir, "'.\n",
-    "Generate it with:\n",
-    "  Rscript scripts/create_big_report.r\n",
-    "Running with an empty reporter."
-  )
-  load_time <- NA_real_
-}
-
 # --- basic example app (from report-manager vignette) ------------------------
 
-ui <- fluidPage(
-  titlePanel(paste("teal.reporter example —", ver)),
-  fluidRow(
-    column(12,
-      tags$p(
-        if (is.na(load_time)) {
-          "No pre-loaded report. Add cards via the reporter below."
-        } else {
-          sprintf(
-            "Pre-loaded stress-test report: %d cards loaded in %.3f s.",
-            length(reporter$get_cards()), load_time
-          )
-        }
-      )
-    )
-  ),
-  reporter_previewer_ui("previewer")
+app <- teal::init(
+  data = teal.data::teal_data(IRIS = iris),
+  modules = teal::modules(
+    teal::example_module(),
+    uteals::tm_report_manager()
+  )
 )
 
-server <- function(input, output, session) {
-  reporter_previewer_srv("previewer", reporter = reporter)
+if (interactive()) {
+  shinyApp(app$ui, app$server)
 }
-
-shinyApp(ui, server)
