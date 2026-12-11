@@ -19,24 +19,55 @@ against the base `main` branch.
 
 | File | Purpose |
 |---|---|
-| `create_big_report.r` | Generates a stress-test report (30 cards) used by `benchmark_pr473.R` |
-| `benchmark_pr473.R` | Full isolated subprocess benchmark — clones both repos, builds fixtures, prints a comparison table |
-| `reporter_example_app.r` | Interactive Shiny app that pre-loads the stress-test report and shows load time |
+| `create_big_report.r` | Generates a ~1 GB stress-test report (130 plot cards) in `reports/stress_test_report/` |
+| `benchmark_pr473.R` | Automated subprocess benchmark — clones both repos, builds fixtures, prints a comparison table |
+| `reporter_example_app.r` | Shiny app with `tm_report_manager` for manual benchmarking |
 
-## Switching between versions
+---
 
-Both benchmark scripts and the example app support running against either version.
-Install the desired version before running, then restart R.
+## Manual benchmark with `tm_report_manager`
+
+This is the primary way to observe the performance difference between versions.
+
+### Step 1 — Generate the stress-test report
+
+Run once to create ~1 GB of plot cards in `reports/stress_test_report/`:
 
 ```{r}
-# base (main)
+source("scripts/create_big_report.r")
+```
+
+### Step 2 — Install a teal.reporter version
+
+```{r}
+# base (main) — slower
 pak::pak("pharmaverse/teal.reporter")
 
-# optimized (perf branch)
+# optimized (perf branch) — faster
 pak::pak("pposiada/teal.reporter@perf/optimize-reporter-loading")
 ```
 
-## benchmark_pr473.R
+Restart R after switching versions.
+
+### Step 3 — Launch the app
+
+```{r}
+source("scripts/reporter_example_app.r")
+```
+
+### Step 4 — Benchmark
+
+1. In the app, navigate to the **Report Manager** module
+2. In the report table, find the **stress_test_report** entry
+3. Click **View report**
+4. Observe how long it takes for the report to load
+
+Repeat Steps 2–4 with the other version to compare. With the optimized branch
+the loading should be noticeably quicker.
+
+---
+
+## Automated benchmark (`benchmark_pr473.R`)
 
 Self-contained — clones both repos into a temp directory automatically.
 No setup needed beyond having `git` on `PATH` and the required packages.
@@ -56,23 +87,3 @@ from_jsondir() — 1 huge card (25k×15)  | base: ...                     | PR: 
 to_jsondir()   — 50 moderate cards     | base: ...                     | PR: ...
 5× reload/reset cycle (5 cards)        | base: ...                     | PR: ...
 ```
-
-## reporter_example_app.r
-
-Interactive Shiny app based on the basic `teal.reporter` previewer example.
-Pre-loads the stress-test report on startup and prints the load time to the console.
-
-**Step 1** — generate the stress-test report if not already done:
-
-```{r}
-source("scripts/create_big_report.r")
-```
-
-**Step 2** — run the app:
-
-```{r}
-source("scripts/reporter_example_app.r")
-```
-
-The page title shows the active `teal.reporter` version and the load time is
-printed to the console, making it easy to compare versions visually.
