@@ -74,7 +74,7 @@ for (i in seq_len(N_REPS)) {
   reporter$reset()
   gc(verbose = FALSE)
   t0 <- proc.time()[["elapsed"]]
-  reporter$from_report_dir(report_dir)
+  reporter$from_jsondir(report_dir)
   times[[i]] <- proc.time()[["elapsed"]] - t0
   message(sprintf("  rep %d/%d: %.3f s  (%d cards loaded)",
     i, N_REPS, times[[i]], length(reporter$get_cards())))

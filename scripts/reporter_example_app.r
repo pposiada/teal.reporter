@@ -47,7 +47,7 @@ reporter <- Reporter$new()
 if (dir.exists(report_dir)) {
   message("Loading stress-test report from: ", report_dir)
   t0 <- proc.time()[["elapsed"]]
-  reporter$from_report_dir(report_dir)
+  reporter$from_jsondir(report_dir)
   load_time <- proc.time()[["elapsed"]] - t0
   message(sprintf("Loaded %d cards in %.3f s", length(reporter$get_cards()), load_time))
 } else {
