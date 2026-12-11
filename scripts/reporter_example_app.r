@@ -54,7 +54,7 @@ if (dir.exists(report_dir)) {
   message(
     "No stress-test report found at '", report_dir, "'.\n",
     "Generate it with:\n",
-    "  Rscript /home/pposiada/teal-modules-clinical-jnj/uteals/scripts/create_big_report.r\n",
+    "  Rscript scripts/create_big_report.r\n",
     "Running with an empty reporter."
   )
   load_time <- NA_real_
