@@ -22,11 +22,18 @@ big_df <- data.frame(
   RACE = sample(c("WHITE", "BLACK", "ASIAN", "OTHER"), 100000, replace = TRUE),
   stringsAsFactors = FALSE
 )
+message("[create_big_report] Data generated (100,000 rows x 8 cols)")
 
 cards <- vector("list", n_cards)
+t_total <- proc.time()[["elapsed"]]
+
+message(sprintf("[create_big_report] Building %d cards...", n_cards))
 
 for (i in seq_len(n_cards)) {
+  t_card <- proc.time()[["elapsed"]]
+
   if (i %% 3 != 0) {
+    message(sprintf("  [%d/%d] Building table card...", i, n_cards))
     # Table card — large rtables object
     lyt <- basic_table(title = sprintf("Adverse Events Summary - Card %d", i)) |>
       split_cols_by("ARM") |>
@@ -48,6 +55,7 @@ for (i in seq_len(n_cards)) {
       tbl
     )
   } else {
+    message(sprintf("  [%d/%d] Building plot card...", i, n_cards))
     # Plot card — heavy ggplot with many points
     p <- ggplot(big_df, aes(x = AGE, fill = ARM)) +
       geom_histogram(bins = 50, position = "dodge") +
@@ -69,15 +77,18 @@ for (i in seq_len(n_cards)) {
 
   metadata(card, "title") <- sprintf("Card %02d", i)
   cards[[i]] <- card
-  cat(sprintf("Card %d/%d created\n", i, n_cards))
+  message(sprintf("  [%d/%d] Done (%.2fs)", i, n_cards, proc.time()[["elapsed"]] - t_card))
 }
 
+message(sprintf("[create_big_report] Appending cards to Reporter..."))
 reporter <- Reporter$new()
 reporter$append_cards(cards)
+
+message(sprintf("[create_big_report] Saving to %s ...", report_dir))
 reporter$to_jsondir(report_dir)
 
 total_size <- sum(file.size(list.files(report_dir, full.names = TRUE)))
-cat(sprintf(
-  "\nDone! Created %d cards in %s (total: %.1f MB)\n",
-  n_cards, report_dir, total_size / 1024^2
+message(sprintf(
+  "[create_big_report] Done! %d cards saved to %s (%.1f MB, %.1fs total)",
+  n_cards, report_dir, total_size / 1024^2, proc.time()[["elapsed"]] - t_total
 ))
