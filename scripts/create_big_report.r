@@ -2,12 +2,11 @@
 # with many cards containing big rtables and ggplot2 plots.
 # Source from the teal.reporter repo root: source("scripts/create_big_report.r")
 
-library(rtables)
 library(ggplot2)
 library(teal.reporter)
 
 report_dir <- file.path("reports", "stress_test_report")
-n_cards <- 10L # 10 cards — each ~1-5 MB serialized
+n_cards <- 130L # 130 plot cards @ ~7.8 MB each ≈ 1 GB total
 
 # Generate large fake data once
 set.seed(42)
@@ -31,50 +30,25 @@ message(sprintf("[create_big_report] Building %d cards...", n_cards))
 
 for (i in seq_len(n_cards)) {
   t_card <- proc.time()[["elapsed"]]
+  message(sprintf("  [%d/%d] Building plot card...", i, n_cards))
 
-  if (i %% 3 != 0) {
-    message(sprintf("  [%d/%d] Building table card...", i, n_cards))
-    # Table card — large rtables object
-    lyt <- basic_table(title = sprintf("Adverse Events Summary - Card %d", i)) |>
-      split_cols_by("ARM") |>
-      split_rows_by("AEBODSYS", split_fun = drop_split_levels) |>
-      split_rows_by("AEDECOD", split_fun = drop_split_levels) |>
-      summarize_row_groups() |>
-      analyze("AESEV", afun = function(x, ...) {
-        in_rows(
-          "N" = rcell(length(x), format = "xx"),
-          "Mild" = rcell(sum(x == "MILD"), format = "xx"),
-          "Moderate" = rcell(sum(x == "MODERATE"), format = "xx"),
-          "Severe" = rcell(sum(x == "SEVERE"), format = "xx")
-        )
-      })
-    tbl <- build_table(lyt, big_df)
-    card <- teal_card(
-      sprintf("## Table Card %d", i),
-      sprintf("Large AE table with %d rows", nrow(tbl)),
-      tbl
-    )
-  } else {
-    message(sprintf("  [%d/%d] Building plot card...", i, n_cards))
-    # Plot card — heavy ggplot with many points
-    p <- ggplot(big_df, aes(x = AGE, fill = ARM)) +
-      geom_histogram(bins = 50, position = "dodge") +
-      facet_wrap(~AEBODSYS, ncol = 5) +
-      labs(title = sprintf("Age Distribution by SOC - Card %d", i)) +
-      theme_minimal()
-    tmp <- tempfile(fileext = ".png")
-    png(tmp, width = 2400, height = 1800)
-    print(p)
-    rp <- recordPlot()
-    dev.off()
-    unlink(tmp)
-    card <- teal_card(
-      sprintf("## Plot Card %d", i),
-      "Large faceted histogram",
-      rp
-    )
-  }
+  p <- ggplot(big_df, aes(x = AGE, fill = ARM)) +
+    geom_histogram(bins = 50, position = "dodge") +
+    facet_wrap(~AEBODSYS, ncol = 5) +
+    labs(title = sprintf("Age Distribution by SOC - Card %d", i)) +
+    theme_minimal()
+  tmp <- tempfile(fileext = ".png")
+  png(tmp, width = 2400, height = 1800)
+  print(p)
+  rp <- recordPlot()
+  dev.off()
+  unlink(tmp)
 
+  card <- teal_card(
+    sprintf("## Plot Card %d", i),
+    "Large faceted histogram",
+    rp
+  )
   metadata(card, "title") <- sprintf("Card %02d", i)
   cards[[i]] <- card
   message(sprintf("  [%d/%d] Done (%.2fs)", i, n_cards, proc.time()[["elapsed"]] - t_card))
